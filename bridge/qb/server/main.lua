@@ -4,8 +4,7 @@ require 'bridge.qb.server.debug'
 require 'bridge.qb.server.events'
 
 local compat = require 'bridge.qb.shared.compat'
-compat.convertItems()
-RegisterCommand('convertqbitems', function() compat.convertItems(true) end, true)
+-- Moonlit: ox_inventory is the sole item source — skip QB item/inventory converters
 
 ---@diagnostic disable-next-line: lowercase-global
 qbCoreCompat = {}
