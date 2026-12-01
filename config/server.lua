@@ -102,6 +102,8 @@ return {
         },
 
         defaultNumberOfCharacters = 3, -- Define maximum amount of default characters (maximum 3 characters defined by default)
+        -- wasabi_ambulance / moonlit-bodydamage own health; do not let core overwrite ped health on load
+        enableHealthInitialization = false,
     },
 
     -- this configuration is for core events only. putting other webhooks here will have no effect

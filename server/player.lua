@@ -6,6 +6,8 @@ local maxJobsPerPlayer = GetConvarInt('qbx:max_jobs_per_player', 4)
 local triggerEventHooks = require 'modules.hooks'
 local maxGangsPerPlayer = GetConvarInt('qbx:max_gangs_per_player', 1)
 local setGangReplaces = GetConvar('qbx:setgang_replaces', 'true') == 'true'
+local allowMethodOverrides = GetConvar('qbx:allowmethodoverrides', 'true') == 'true'
+local disableMethodOverrideWarning = GetConvar('qbx:disableoverridewarning', 'false') == 'true'
 
 --- Global convar cap, with optional per-license raise from moonlit-multijob.
 ---@param player Player
@@ -59,6 +61,18 @@ local function savePlayer(player)
     else
         Save(player.PlayerData.source)
     end
+end
+
+---@param methodName string
+---@param existing unknown
+---@return boolean
+local function canOverrideMethod(methodName, existing)
+    if type(existing) ~= 'function' then return true end
+    if not disableMethodOverrideWarning then
+        local message = allowMethodOverrides and 'A resource is overriding method %s in player class. This can cause unexpected behavior. Disable this warning by setting convar qbx:disableoverridewarning to true' or 'A resource attempted to override method %s in player object and was blocked. Disable this warning by setting convar qbx:disableoverridewarning to true'
+        lib.print.warn(message:format(methodName))
+    end
+    return allowMethodOverrides
 end
 
 ---@param citizenid string
@@ -696,6 +710,7 @@ function CheckPlayerData(source, playerData)
     playerData.metadata.jobrep.trucker = playerData.metadata.jobrep.trucker or 0
     playerData.metadata.jobrep.taxi = playerData.metadata.jobrep.taxi or 0
     playerData.metadata.jobrep.hotdog = playerData.metadata.jobrep.hotdog or 0
+    playerData.metadata.rep = playerData.metadata.rep or {}
     playerData.metadata.callsign = playerData.metadata.callsign or 'NO CALLSIGN'
     playerData.metadata.fingerprint = playerData.metadata.fingerprint or GenerateUniqueIdentifier('FingerId')
     playerData.metadata.walletid = playerData.metadata.walletid or GenerateUniqueIdentifier('WalletId')
@@ -775,11 +790,11 @@ function Logout(source)
     player.PlayerData.metadata.thirst = playerState?.thirst or player.PlayerData.metadata.thirst
     player.PlayerData.metadata.stress = playerState?.stress or player.PlayerData.metadata.stress
 
-    TriggerClientEvent('QBCore:Client:OnPlayerUnload', source)
-    TriggerEvent('QBCore:Server:OnPlayerUnload', source)
-
     player.PlayerData.lastLoggedOut = os.time()
     Save(player.PlayerData.source)
+
+    TriggerClientEvent('QBCore:Client:OnPlayerUnload', source)
+    TriggerEvent('QBCore:Server:OnPlayerUnload', source)
 
     Wait(200)
     QBX.UnregisterPlayer(source)
@@ -999,95 +1014,106 @@ function CreatePlayer(playerData, Offline)
         Logout(self.PlayerData.source)
     end
 
-    AddEventHandler('qbx_core:server:onJobUpdate', function(jobName, job)
-        if self.PlayerData.job.name ~= jobName then return end
+    ---@deprecated use Notify instead
+    ---@param text string | table
+    ---@param notifyType? string
+    ---@param duration? integer
+    function self.Functions.Notify(text, notifyType, duration)
+        if self.Offline then return end
+        Notify(self.PlayerData.source, text, notifyType, duration)
+    end
 
-        if not job then
-            self.PlayerData.job = {
-                name = 'unemployed',
-                label = 'Civilian',
-                isboss = false,
-                bankAuth = false,
-                onduty = true,
-                payment = 10,
-                grade = {
-                    name = 'Freelancer',
-                    level = 0,
-                }
-            }
-        else
-            self.PlayerData.job.label = job.label
-            self.PlayerData.job.type = job.type or 'none'
+    ---@deprecated use ox_inventory exports directly
+    ---@param items string | string[] | table<string, number> item name, list of names, or map of name to required amount
+    ---@param amount? number
+    ---@return boolean
+    function self.Functions.HasItem(items, amount)
+        if self.Offline then return false end
+        local source = self.PlayerData.source
 
-            local jobGrade = job.grades[self.PlayerData.job.grade.level]
+        if type(items) ~= 'table' then
+            return exports.ox_inventory:GetItemCount(source, oxItemCompat(items)) >= (amount or 1)
+        end
 
-            if jobGrade then
-                self.PlayerData.job.grade.name = jobGrade.name
-                self.PlayerData.job.payment = jobGrade.payment or 30
-                self.PlayerData.job.isboss = jobGrade.isboss or false
-                self.PlayerData.job.bankAuth = jobGrade.bankAuth or false
-            else
-                self.PlayerData.job.grade = {
-                    name = 'No Grades',
-                    level = 0,
-                    payment = 30,
-                    isboss = false,
-                }
+        if not next(items) then return false end
+
+        local isArray = table.type(items) == 'array'
+        for key, value in pairs(items) do
+            local itemName = isArray and value or key
+            local required = tonumber(amount) or (isArray and 1 or tonumber(value) or 1)
+            if exports.ox_inventory:GetItemCount(source, oxItemCompat(itemName)) < required then
+                return false
             end
         end
 
-        if not self.Offline then
-            UpdatePlayerData(self.PlayerData.source)
-            TriggerEvent('QBCore:Server:OnJobUpdate', self.PlayerData.source, self.PlayerData.job)
-            TriggerClientEvent('QBCore:Client:OnJobUpdate', self.PlayerData.source, self.PlayerData.job)
-        end
-    end)
+        return true
+    end
 
-    AddEventHandler('qbx_core:server:onGangUpdate', function(gangName, gang)
-        if self.PlayerData.gang.name ~= gangName then return end
+    ---@deprecated read PlayerData.charinfo instead
+    ---@return string
+    function self.Functions.GetName()
+        local charinfo = self.PlayerData.charinfo
+        return ('%s %s'):format(charinfo.firstname, charinfo.lastname)
+    end
 
-        if not gang then
-            self.PlayerData.gang = {
-                name = 'none',
-                label = 'No Gang Affiliation',
-                isboss = false,
-                bankAuth = false,
-                grade = {
-                    name = 'none',
-                    level = 0
-                }
-            }
+    ---@param rep string
+    ---@param value number
+    local function setRep(rep, value)
+        local reps = self.PlayerData.metadata.rep or {}
+        reps[rep] = value
+        if self.Offline then
+            self.PlayerData.metadata.rep = reps
         else
-            self.PlayerData.gang.label = gang.label
-
-            local gangGrade = gang.grades[self.PlayerData.gang.grade.level]
-
-            if gangGrade then
-                self.PlayerData.gang.grade.name = gangGrade.name
-                self.PlayerData.gang.isboss = gangGrade.isboss or false
-                self.PlayerData.gang.bankAuth = gangGrade.bankAuth or false
-            else
-                self.PlayerData.gang.grade = {
-                    name = 'No Grades',
-                    level = 0,
-                }
-                self.PlayerData.gang.isboss = false
-                self.PlayerData.gang.bankAuth = false
-            end
+            SetMetadata(self.PlayerData.source, 'rep', reps)
         end
+    end
 
-        if not self.Offline then
-            UpdatePlayerData(self.PlayerData.source)
-            TriggerEvent('QBCore:Server:OnGangUpdate', self.PlayerData.source, self.PlayerData.gang)
-            TriggerClientEvent('QBCore:Client:OnGangUpdate', self.PlayerData.source, self.PlayerData.gang)
-        end
-    end)
+    ---@deprecated use SetMetadata instead
+    ---@param rep string
+    ---@param amount number
+    function self.Functions.AddRep(rep, amount)
+        amount = tonumber(amount)
+        if not rep or not amount then return end
+        setRep(rep, self.Functions.GetRep(rep) + amount)
+    end
+
+    ---@deprecated use SetMetadata instead
+    ---@param rep string
+    ---@param amount number
+    function self.Functions.RemoveRep(rep, amount)
+        amount = tonumber(amount)
+        if not rep or not amount then return end
+        setRep(rep, math.max(self.Functions.GetRep(rep) - amount, 0))
+    end
+
+    ---@deprecated use GetMetadata instead
+    ---@param rep string
+    ---@return number
+    function self.Functions.GetRep(rep)
+        local reps = self.PlayerData.metadata.rep
+        return rep and reps and reps[rep] or 0
+    end
+
+    ---@deprecated
+    ---@param methodName string
+    ---@param handler function
+    function self.Functions.AddMethod(methodName, handler)
+        if type(methodName) ~= 'string' or not canOverrideMethod(methodName, self.Functions[methodName]) then return end
+        self.Functions[methodName] = handler
+    end
+
+    ---@deprecated
+    ---@param fieldName string
+    ---@param data any
+    function self.Functions.AddField(fieldName, data)
+        if type(fieldName) ~= 'string' then return end
+        self[fieldName] = data
+    end
 
     if not self.Offline then
         QBX.Players[self.PlayerData.source] = self
         QBX.RegisterPlayer(self)
         local ped = GetPlayerPed(self.PlayerData.source)
-        lib.callback.await('qbx_core:client:setHealth', self.PlayerData.source, self.PlayerData.metadata.health)
         SetPedArmour(ped, self.PlayerData.metadata.armor)
         -- At this point we are safe to emit new instance to third party resource for load handling
         GlobalState.PlayerCount += 1
@@ -1100,6 +1126,92 @@ function CreatePlayer(playerData, Offline)
 end
 
 exports('CreatePlayer', CreatePlayer)
+
+AddEventHandler('qbx_core:server:onJobUpdate', function(jobName, job)
+    for src, player in pairs(QBX.Players) do
+        local playerData = player.PlayerData
+        if playerData.job.name == jobName then
+            if not job then
+                playerData.job = {
+                    name = 'unemployed',
+                    label = 'Civilian',
+                    isboss = false,
+                    bankAuth = false,
+                    onduty = true,
+                    payment = 10,
+                    grade = {
+                        name = 'Freelancer',
+                        level = 0,
+                    }
+                }
+            else
+                playerData.job.label = job.label
+                playerData.job.type = job.type or 'none'
+
+                local jobGrade = job.grades[playerData.job.grade.level]
+
+                if jobGrade then
+                    playerData.job.grade.name = jobGrade.name
+                    playerData.job.payment = jobGrade.payment or 30
+                    playerData.job.isboss = jobGrade.isboss or false
+                    playerData.job.bankAuth = jobGrade.bankAuth or false
+                else
+                    playerData.job.grade = {
+                        name = 'No Grades',
+                        level = 0,
+                        payment = 30,
+                        isboss = false,
+                    }
+                end
+            end
+
+            UpdatePlayerData(src)
+            TriggerEvent('QBCore:Server:OnJobUpdate', src, playerData.job)
+            TriggerClientEvent('QBCore:Client:OnJobUpdate', src, playerData.job)
+        end
+    end
+end)
+
+AddEventHandler('qbx_core:server:onGangUpdate', function(gangName, gang)
+    for src, player in pairs(QBX.Players) do
+        local playerData = player.PlayerData
+        if playerData.gang.name == gangName then
+            if not gang then
+                playerData.gang = {
+                    name = 'none',
+                    label = 'No Gang Affiliation',
+                    isboss = false,
+                    bankAuth = false,
+                    grade = {
+                        name = 'none',
+                        level = 0
+                    }
+                }
+            else
+                playerData.gang.label = gang.label
+
+                local gangGrade = gang.grades[playerData.gang.grade.level]
+
+                if gangGrade then
+                    playerData.gang.grade.name = gangGrade.name
+                    playerData.gang.isboss = gangGrade.isboss or false
+                    playerData.gang.bankAuth = gangGrade.bankAuth or false
+                else
+                    playerData.gang.grade = {
+                        name = 'No Grades',
+                        level = 0,
+                    }
+                    playerData.gang.isboss = false
+                    playerData.gang.bankAuth = false
+                end
+            end
+
+            UpdatePlayerData(src)
+            TriggerEvent('QBCore:Server:OnGangUpdate', src, playerData.gang)
+            TriggerClientEvent('QBCore:Client:OnGangUpdate', src, playerData.gang)
+        end
+    end
+end)
 
 ---Save player info to database (make sure citizenid is the primary key in your database)
 ---@param source Source
@@ -1117,10 +1229,11 @@ function Save(source)
         return
     end
 
-    playerData.metadata.health = GetEntityHealth(ped)
-    playerData.metadata.armor = GetPedArmour(ped)
-
     if playerState.isLoggedIn then
+        -- Before spawning, this ped is only a preview and does not have the
+        -- character's saved health. Keep stored vitals if selection is aborted.
+        playerData.metadata.health = GetEntityHealth(ped)
+        playerData.metadata.armor = GetPedArmour(ped)
         playerData.metadata.hunger = playerState.hunger or 0
         playerData.metadata.thirst = playerState.thirst or 0
         playerData.metadata.stress = playerState.stress or 0
@@ -1199,7 +1312,8 @@ function SetMetadata(identifier, metadata, value)
     local numeric = numericMetadata[metadata]
     if numeric then
         value = tonumber(value)
-        if not qbx.math.isFinite(value) then
+        -- Defined in modules/lib.lua but not yet included in the external qbox_lib lint standard.
+        if not qbx.math.isFinite(value) then -- luacheck: ignore
             lib.print.warn(('rejected non-finite value for metadata "%s"'):format(metadata))
             return
         end
@@ -1334,7 +1448,8 @@ end
 ---@return number?
 local function validateMoneyAmount(value)
     value = tonumber(value)
-    if not qbx.math.isFinite(value) then return end
+    -- Defined in modules/lib.lua but not yet included in the external qbox_lib lint standard.
+    if not qbx.math.isFinite(value) then return end -- luacheck: ignore
     value = qbx.math.round(value)
     if value < 0 then return end
     return value
