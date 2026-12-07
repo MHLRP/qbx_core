@@ -826,4 +826,14 @@ return {
             [3] = { name = 'Owner', isboss = true, payment = 350 },
         },
     },
+
+    storage = {
+        label = 'Del Perro Storage',
+        defaultDuty = false,
+        offDutyPay = false,
+        grades = {
+            [0] = { name = 'Clerk', payment = 125 },
+            [1] = { name = 'Owner', isboss = true, payment = 200 },
+        },
+    },
 }
