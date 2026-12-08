@@ -1261,4 +1261,10 @@ return {
     zodiacc              = { hash = "zodiacc", category = "sportsclassics", brand = "Vulcar", name = "Zodiac Custom", type = "automobile", price = 79879, shop = "none", model = "zodiacc", },
     foodcar3             = { hash = "foodcar3", category = "vans", brand = "", name = "Food Car 3", type = "automobile", price = 79879, shop = "none", model = "foodcar3", },
     gstoverboard1        = { hash = "gstoverboard1", category = "cycles", brand = "Coil", name = "Overboard", type = "bike", price = 79879, shop = "none", model = "gstoverboard1", },
+    zw300                = { hash = "zw300", category = "sportsclassics", brand = "Zlayworks", name = "300ZW", type = "automobile", price = 79879, shop = "none", model = "zw300", },
+    warbringer           = { hash = "warbringer", category = "motorcycles", brand = "Harley", name = "Warbringer", type = "bike", price = 79879, shop = "none", model = "warbringer", },
+    snowr                = { hash = "snowr", category = "offroad", brand = "", name = "Snowrunner", type = "automobile", price = 79879, shop = "none", model = "snowr", },
+    snowr2               = { hash = "snowr2", category = "offroad", brand = "", name = "Snowrunner 2", type = "automobile", price = 79879, shop = "none", model = "snowr2", },
+    snowbike             = { hash = "snowbike", category = "motorcycles", brand = "", name = "Snowbike", type = "bike", price = 79879, shop = "none", model = "snowbike", },
+    polthrust            = { hash = "polthrust", category = "emergency", brand = "Dinka", name = "Police Thrust", type = "bike", price = 79879, shop = "none", model = "polthrust", },
 }
