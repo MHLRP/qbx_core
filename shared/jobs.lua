@@ -676,7 +676,7 @@ return {
         offDutyPay = false,
         grades = {
             [0] = {
-                name = 'Waitstaff',
+                name = 'Waiter',
                 payment = 260
             },
             [1] = {
@@ -829,7 +829,7 @@ return {
 
     storage = {
         label = 'Del Perro Storage',
-        defaultDuty = false,
+        defaultDuty = true,
         offDutyPay = false,
         grades = {
             [0] = { name = 'Clerk', payment = 125 },
