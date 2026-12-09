@@ -722,7 +722,16 @@ function CheckPlayerData(source, playerData)
         id = true,
         driver = true,
         weapon = false,
+        hunting = false,
+        fishing = false,
     }
+    -- Ensure hunting/fishing keys exist on older characters
+    if playerData.metadata.licences.hunting == nil then
+        playerData.metadata.licences.hunting = false
+    end
+    if playerData.metadata.licences.fishing == nil then
+        playerData.metadata.licences.fishing = false
+    end
     playerData.metadata.inside = playerData.metadata.inside or {
         house = nil,
         apartment = {
