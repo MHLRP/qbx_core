@@ -235,8 +235,8 @@ return {
             [5] = { name = 'Owner', isboss = true, payment = 850 },
         },
     },
-    medusamechanics = {
-        label = 'Medusa Mechanics',
+    redlineautos = {
+        label = 'Redline Autoshop',
         type = 'mechanic',
         defaultDuty = true,
         offDutyPay = false,
