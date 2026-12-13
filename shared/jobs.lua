@@ -194,8 +194,8 @@ return {
         },
     },
 
-    cardealer = {
-        label = 'Vehicle Dealer',
+    frontiermotors = {
+        label = 'Frontier Motors',
         defaultDuty = true,
         offDutyPay = false,
         grades = {
