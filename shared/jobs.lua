@@ -718,23 +718,15 @@ return {
     },
 
     spa = {
-        label = 'Harem Saloon',
+        label = 'Red Lotus Spa',
         defaultDuty = true,
         offDutyPay = false,
         grades = {
-            [0] = {
-                name = 'Learner',
-                payment = 100
-            },
-            [1] = {
-                name = 'Beautician',
-                payment = 250
-            },
-            [2] = {
-                name = 'Manager',
-                isboss = true,
-                payment = 400
-            }
+            [0] = { name = 'Trainee', payment = 50 },
+            [1] = { name = 'Therapist', payment = 75 },
+            [2] = { name = 'Senior therapist', payment = 100 },
+            [3] = { name = 'Lead', payment = 125 },
+            [4] = { name = 'Manager', isboss = true, payment = 150 },
         },
     },
 
