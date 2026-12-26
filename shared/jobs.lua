@@ -28,6 +28,14 @@ return {
             [0] = { name = 'Worker', payment = 75 },
         },
     },
+    newspaper = {
+        label = 'Newspaper Delivery',
+        defaultDuty = true,
+        offDutyPay = false,
+        grades = {
+            [0] = { name = 'Courier', payment = 50 },
+        },
+    },
 
     police = {
         label = 'Law Enforcement',
