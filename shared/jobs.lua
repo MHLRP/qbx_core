@@ -489,12 +489,12 @@ return {
         defaultDuty = true,
         offDutyPay = false,
         grades = {
-            [0] = { name = "Trainee", payment = 50 },
-            [1] = { name = "Employee", payment = 75 },
-            [2] = { name = "Burger Flipper", payment = 100 },
-            [3] = { name = "Manager", payment = 125 },
-            [4] = { name = "Co-Owner", isboss = true, payment = 150 },
-            [5] = { name = "Owner", isboss = true, payment = 180 },
+            [0] = { name = "Trainee", payment = 250 },
+            [1] = { name = "Employee", payment = 400 },
+            [2] = { name = "Burger Flipper", payment = 450 },
+            [3] = { name = "Manager", payment = 650 },
+            [4] = { name = "Co-Owner", isboss = true, payment = 800 },
+            [5] = { name = "Owner", isboss = true, payment = 850 },
         },
     },
 
