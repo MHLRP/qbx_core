@@ -493,7 +493,8 @@ return {
             [1] = { name = "Employee", payment = 75 },
             [2] = { name = "Burger Flipper", payment = 100 },
             [3] = { name = "Manager", payment = 125 },
-            [4] = { name = "Owner", isboss = true, payment = 150 },
+            [4] = { name = "Co-Owner", isboss = true, payment = 150 },
+            [5] = { name = "Owner", isboss = true, payment = 180 },
         },
     },
 
