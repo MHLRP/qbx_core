@@ -486,7 +486,7 @@ return {
 
     burgershot = {
         label = "Burgershot",
-        defaultDuty = false,
+        defaultDuty = true,
         offDutyPay = false,
         grades = {
             [0] = { name = "Trainee", payment = 50 },
