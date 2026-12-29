@@ -1268,4 +1268,5 @@ return {
     snowbike             = { hash = "snowbike", category = "motorcycles", brand = "", name = "Snowbike", type = "bike", price = 79879, shop = "none", model = "snowbike", },
     polthrust            = { hash = "polthrust", category = "emergency", brand = "Dinka", name = "Police Thrust", type = "bike", price = 79879, shop = "none", model = "polthrust", },
     nomad                = { hash = "nomad", category = "offroad", brand = "Declasse", name = "Nomad", type = "automobile", price = 79879, shop = "none", model = "nomad", },
+    streetrunner         = { hash = "streetrunner", category = "motorcycles", brand = "Bikermods", name = "Streetrunner", type = "bike", price = 79879, shop = "none", model = "streetrunner", },
 }
